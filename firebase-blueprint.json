@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "User Account",
+      "description": "Private user account with PII, role, 18+ age verification status, wallet balance, and host KYC state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["MEMBER", "HOST"] },
+        "gender": { "type": "string", "enum": ["MALE", "FEMALE", "OTHER"] },
+        "dobIso": { "type": "string", "description": "YYYY-MM-DD verified date of birth (18+ required)" },
+        "ageVerified": { "type": "boolean" },
+        "bio": { "type": "string" },
+        "avatarKey": { "type": "string" },
+        "coinBalance": { "type": "integer" },
+        "earningsBalance": { "type": "integer" },
+        "pendingEarnings": { "type": "integer" },
+        "lifetimeEarnings": { "type": "integer" },
+        "audioMinutes": { "type": "integer" },
+        "videoMinutes": { "type": "integer" },
+        "giftsReceivedCount": { "type": "integer" },
+        "hostOnline": { "type": "boolean" },
+        "kycStatus": { "type": "string", "enum": ["NONE", "PENDING", "VERIFIED", "REJECTED"] },
+        "kycDocName": { "type": "string" },
+        "upiId": { "type": "string" },
+        "accountBlocked": { "type": "boolean" },
+        "audioRatePerMin": { "type": "integer" },
+        "videoRatePerMin": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "role", "ageVerified", "coinBalance", "kycStatus", "createdAt", "updatedAt"]
+    },
+    "HostProfile": {
+      "title": "Public Host Profile",
+      "description": "Publicly discoverable female host showcase profile containing zero PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "bio": { "type": "string" },
+        "city": { "type": "string" },
+        "avatarKey": { "type": "string" },
+        "languages": { "type": "array" },
+        "interests": { "type": "array" },
+        "introVideoLabel": { "type": "string" },
+        "hostOnline": { "type": "boolean" },
+        "verifiedHost": { "type": "boolean" },
+        "kycStatus": { "type": "string", "enum": ["PENDING", "VERIFIED", "REJECTED"] },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "audioRatePerMin": { "type": "integer" },
+        "videoRatePerMin": { "type": "integer" },
+        "responseMins": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "verifiedHost", "kycStatus", "hostOnline", "audioRatePerMin", "videoRatePerMin", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "Chat Thread",
+      "description": "1-to-1 private conversation metadata scoped to two member UIDs.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "peerOneId": { "type": "string" },
+        "peerOneName": { "type": "string" },
+        "peerTwoId": { "type": "string" },
+        "peerTwoName": { "type": "string" },
+        "peerTwoAvatarKey": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "typingUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "peerOneId", "peerOneName", "peerTwoId", "peerTwoName", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Individual message inside a 1-to-1 chat thread with denormalized memberUids.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "senderId": { "type": "string" },
+        "type": { "type": "string", "enum": ["TEXT", "EMOJI", "STICKER", "GIFT", "IMAGE", "SYSTEM"] },
+        "text": { "type": "string" },
+        "giftName": { "type": "string" },
+        "giftCoins": { "type": "integer" },
+        "mediaLabel": { "type": "string" },
+        "readByPeer": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "senderId", "type", "text", "readByPeer", "createdAt"]
+    },
+    "CallSession": {
+      "title": "Call Session",
+      "description": "1-to-1 audio or video call signaling and billing settlement record.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "callerId": { "type": "string" },
+        "hostId": { "type": "string" },
+        "callerName": { "type": "string" },
+        "hostName": { "type": "string" },
+        "hostAvatarKey": { "type": "string" },
+        "callType": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
+        "status": { "type": "string", "enum": ["RINGING", "ACCEPTED", "ACTIVE", "REJECTED", "ENDED", "MISSED"] },
+        "ratePerMin": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "grossCoins": { "type": "integer" },
+        "deductionCoins": { "type": "integer" },
+        "eligibleNetCoins": { "type": "integer" },
+        "hostShareCoins": { "type": "integer" },
+        "platformShareCoins": { "type": "integer" },
+        "endedReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "callerId", "hostId", "callerName", "hostName", "callType", "status", "ratePerMin", "durationSeconds", "grossCoins", "hostShareCoins", "platformShareCoins", "createdAt", "updatedAt"]
+    },
+    "LedgerTransaction": {
+      "title": "Ledger Transaction",
+      "description": "Immutable transparent financial and 50:50 revenue-sharing ledger record.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "userId": { "type": "string" },
+        "counterpartyId": { "type": "string" },
+        "counterpartyName": { "type": "string" },
+        "txType": { "type": "string", "enum": ["RECHARGE", "AUDIO_CALL", "VIDEO_CALL", "GIFT", "MESSAGE", "REFUND", "WITHDRAWAL"] },
+        "title": { "type": "string" },
+        "grossCoins": { "type": "integer" },
+        "deductionCoins": { "type": "integer" },
+        "eligibleNetCoins": { "type": "integer" },
+        "hostShareCoins": { "type": "integer" },
+        "platformShareCoins": { "type": "integer" },
+        "amountInr": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "paymentRef": { "type": "string" },
+        "status": { "type": "string", "enum": ["COMPLETED", "PENDING", "PENDING_VERIFICATION", "FAILED", "REFUNDED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "userId", "txType", "title", "grossCoins", "deductionCoins", "eligibleNetCoins", "hostShareCoins", "platformShareCoins", "status", "createdAt"]
+    },
+    "WithdrawalRequest": {
+      "title": "Withdrawal Request",
+      "description": "Host payout request via UPI or bank transfer with admin approval workflow.",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string" },
+        "hostName": { "type": "string" },
+        "amountCoins": { "type": "integer" },
+        "amountInr": { "type": "number" },
+        "payoutMethod": { "type": "string", "enum": ["UPI", "BANK"] },
+        "upiId": { "type": "string" },
+        "bankAccountMasked": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "PROCESSING", "COMPLETED", "REJECTED"] },
+        "referenceNumber": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostId", "hostName", "amountCoins", "amountInr", "payoutMethod", "status", "createdAt", "updatedAt"]
+    },
+    "SafetyReport": {
+      "title": "Safety Report",
+      "description": "User safety reports, moderation flags, and host ratings.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "targetName": { "type": "string" },
+        "category": { "type": "string", "enum": ["HARASSMENT", "SCAM", "FAKE_PROFILE", "UNDERAGE", "SPAM", "RATING"] },
+        "reason": { "type": "string" },
+        "rating": { "type": "integer" },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED", "RESOLVED", "DISMISSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetId", "targetName", "category", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "PlatformConfig": {
+      "title": "Platform Config",
+      "description": "Admin-configurable call rates, revenue sharing split, deductions, and message rules.",
+      "type": "object",
+      "properties": {
+        "audioRatePerMin": { "type": "integer" },
+        "videoRatePerMin": { "type": "integer" },
+        "hostSharePct": { "type": "integer" },
+        "deductionPct": { "type": "integer" },
+        "messageCoinCost": { "type": "integer" },
+        "freeMessagesAllowed": { "type": "integer" },
+        "minWithdrawalCoins": { "type": "integer" },
+        "coinToInrRate": { "type": "number" },
+        "promoBannerText": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["audioRatePerMin", "videoRatePerMin", "hostSharePct", "deductionPct", "minWithdrawalCoins", "coinToInrRate", "updatedAt"]
+    },
+    "CoinPackage": {
+      "title": "Coin Package",
+      "description": "Rechargeable virtual coin package configured by admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "coins": { "type": "integer" },
+        "bonusCoins": { "type": "integer" },
+        "priceInr": { "type": "number" },
+        "discountPct": { "type": "integer" },
+        "popular": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["name", "coins", "bonusCoins", "priceInr", "discountPct", "popular", "sortOrder", "active"]
+    },
+    "AppNotification": {
+      "title": "App Notification",
+      "description": "Per-user inbox notification alert.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string", "enum": ["CALL", "MESSAGE", "WALLET", "GIFT", "EARNINGS", "WITHDRAWAL", "PROMO", "SAFETY"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "category", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "UserAccount" }, "description": "Private user account documents" },
+    "/hosts/{hostId}": { "schema": { "$ref": "HostProfile" }, "description": "Public verified host profiles with zero PII" },
+    "/chats/{chatId}": { "schema": { "$ref": "ChatThread" }, "description": "1-to-1 private chat thread metadata" },
+    "/chats/{chatId}/messages/{messageId}": { "schema": { "$ref": "ChatMessage" }, "description": "1-to-1 chat messages" },
+    "/calls/{callId}": { "schema": { "$ref": "CallSession" }, "description": "Real-time audio/video call signaling & billing" },
+    "/transactions/{txId}": { "schema": { "$ref": "LedgerTransaction" }, "description": "Immutable 50:50 revenue sharing transaction ledger" },
+    "/withdrawals/{withdrawalId}": { "schema": { "$ref": "WithdrawalRequest" }, "description": "Host withdrawal requests" },
+    "/reports/{reportId}": { "schema": { "$ref": "SafetyReport" }, "description": "Moderation reports and host ratings" },
+    "/platform_config/{configId}": { "schema": { "$ref": "PlatformConfig" }, "description": "Admin platform pricing and split config" },
+    "/coin_packages/{packageId}": { "schema": { "$ref": "CoinPackage" }, "description": "Virtual coin recharge packages" },
+    "/notifications/{notificationId}": { "schema": { "$ref": "AppNotification" }, "description": "In-app notifications per user" }
+  }
+}

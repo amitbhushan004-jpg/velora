@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Velora</string>
+    <string name="brand_tagline">Meaningful 1-to-1 live voice, video &amp; chat</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="age_gate_title">18+ Adults Only Platform</string>
+    <string name="age_gate_subtitle">Verify your age and choose how you want to experience Velora.</string>
+    <string name="role_member">Member</string>
+    <string name="role_member_desc">Browse verified hosts, chat &amp; enjoy live 1-to-1 calls</string>
+    <string name="role_host">Host Creator</string>
+    <string name="role_host_desc">Host live calls, receive gifts &amp; earn 50% net revenue share</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_messages">Messages</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="nav_calls">Calls</string>
+    <string name="nav_earnings">Earnings</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sandbox_payment_notice">Sandbox mode: Payments create pending verification orders. Production Razorpay webhooks credit coins server-side.</string>
+</resources>

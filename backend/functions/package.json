@@ -1,0 +1,12 @@
+{
+  "name": "velora-functions",
+  "description": "Velora Cloud Functions for Razorpay order creation, HMAC verification, webhooks, and 50:50 settlement",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  }
+}

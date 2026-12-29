@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Velora Admin Dashboard</title>
+  <style>
+    :root {
+      --bg: #0a0612;
+      --surface: #140e24;
+      --surface-high: #1f1538;
+      --border: #322457;
+      --pink: #ff4d8d;
+      --violet: #8b5cf6;
+      --gold: #f6c453;
+      --green: #22c55e;
+      --text: #f9f6ff;
+      --muted: #b8a6d6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+    aside { background: var(--surface); border-right: 1px solid var(--border); padding: 24px 16px; }
+    .brand { font-size: 22px; font-weight: 800; background: linear-gradient(90deg, var(--pink), var(--violet)); -webkit-background-clip: text; color: transparent; margin-bottom: 24px; }
+    nav a { display: block; padding: 12px 14px; border-radius: 12px; color: var(--muted); text-decoration: none; margin-bottom: 6px; font-weight: 600; cursor: pointer; }
+    nav a.active, nav a:hover { background: var(--surface-high); color: var(--text); }
+    main { padding: 28px; max-width: 1280px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; }
+    .kpi-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .kpi-value { font-size: 28px; font-weight: 800; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { color: var(--muted); font-weight: 600; }
+    .btn { padding: 8px 14px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: linear-gradient(90deg, var(--pink), var(--violet)); color: #0a0612; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-ok { background: #0d2e1b; color: var(--green); }
+    .badge-warn { background: #352408; color: var(--gold); }
+    .split-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } aside { border-right: none; border-bottom: 1px solid var(--border); } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand">VELORA ADMIN</div>
+      <nav>
+        <a class="active" onclick="showTab('overview', this)">Overview &amp; Finance</a>
+        <a onclick="showTab('hosts', this)">Host KYC Approvals</a>
+        <a onclick="showTab('withdrawals', this)">Withdrawals</a>
+        <a onclick="showTab('config', this)">Rates &amp; 50:50 Split</a>
+        <a onclick="showTab('reports', this)">Safety Reports</a>
+      </nav>
+      <p style="font-size:12px;color:var(--muted);margin-top:24px;">
+        RBAC Protected: Connects to Firebase Project <strong>gen-lang-client-0496891628</strong> via verified admin Google Sign-In.
+      </p>
+    </aside>
+    <main>
+      <h1 id="pageTitle">Platform Financial Dashboard</h1>
+      <p style="color:var(--muted);margin-top:-10px;margin-bottom:24px;">
+        Privacy-respecting metadata &amp; immutable 50:50 net revenue-sharing overview.
+      </p>
+
+      <section id="overview">
+        <div class="grid">
+          <div class="card"><div class="kpi-label">Registered Users</div><div class="kpi-value" style="color:#38bdf8">Connect SDK</div></div>
+          <div class="card"><div class="kpi-label">Verified Hosts</div><div class="kpi-value" style="color:var(--pink)">Live Queue</div></div>
+          <div class="card"><div class="kpi-label">Host Share Rule</div><div class="kpi-value" style="color:var(--gold)">50% Net</div></div>
+          <div class="card"><div class="kpi-label">Platform Share Rule</div><div class="kpi-value" style="color:var(--violet)">50% Net</div></div>
+        </div>
+        <div class="card">
+          <h3>Transparent 50:50 Eligible Net Revenue Model</h3>
+          <p style="color:var(--muted);font-size:14px;">
+            Example: User spends <strong>1,000 coins</strong> on eligible paid call/gift → Deductions (taxes/gateway/refunds) deducted first → Remaining eligible net split 50% Host / 50% Platform.
+          </p>
+          <div class="split-bar">
+            <div style="width:50%;background:var(--gold);"></div>
+            <div style="width:50%;background:linear-gradient(90deg,var(--violet),var(--pink));"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;">
+            <span>Host Payable: 50% of Eligible Net</span>
+            <span>Platform Revenue: 50% of Eligible Net</span>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <h3>Production Hosting Setup</h3>
+          <p style="color:var(--muted);font-size:14px;">
+            Deploy with Firebase Hosting &amp; connect the Firebase Web SDK pointing to database
+            <code>ai-studio-android-velora-bfdd0147-141a-4ccd-ad7c-3a80b9737ca0</code>. Never store payment secrets or admin passwords in client HTML.
+          </p>
+        </div>
+      </section>
+
+      <section id="hosts" style="display:none">
+        <div class="card">
+          <h3>Host 18+ KYC &amp; Document Verification Queue</h3>
+          <p style="color:var(--muted);font-size:13px;">Requires verified admin Google token matching <code>firestore.rules</code> <code>isAdmin()</code>.</p>
+          <table>
+            <thead><tr><th>Collection Path</th><th>Action</th><th>Required Fields</th></tr></thead>
+            <tbody>
+              <tr><td><code>/hosts/{hostId}</code></td><td>Approve Host</td><td><code>verifiedHost: true, kycStatus: "VERIFIED"</code></td></tr>
+              <tr><td><code>/hosts/{hostId}</code></td><td>Reject Host</td><td><code>verifiedHost: false, kycStatus: "REJECTED"</code></td></tr>
+              <tr><td><code>/users/{userId}</code></td><td>Suspend Account</td><td><code>accountBlocked: true</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="withdrawals" style="display:none">
+        <div class="card">
+          <h3>Host Withdrawal Approval Workflow</h3>
+          <p style="color:var(--muted);font-size:13px;">All payouts start in <code>PENDING</code> and can only transition to <code>APPROVED</code>, <code>PROCESSING</code>, <code>COMPLETED</code>, or <code>REJECTED</code> by verified admins.</p>
+          <span class="badge badge-warn">Minimum payout: 500 coins</span>
+          <span class="badge badge-ok" style="margin-left:8px;">UPI &amp; Masked Bank Transfer</span>
+        </div>
+      </section>
+
+      <section id="config" style="display:none">
+        <div class="card">
+          <h3>Platform Configuration (<code>/platform_config/default</code>)</h3>
+          <p style="color:var(--muted);font-size:13px;">Configure default audio/video per-minute coin rates, host commission %, tax/gateway deduction %, free/paid messaging rule, and promotional banners.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:14px;">
+            <label style="font-size:12px;color:var(--muted);">Gross Coins
+              <input id="calcGross" type="number" min="1" value="1000" oninput="updateSplit()" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
+            </label>
+            <label style="font-size:12px;color:var(--muted);">Deduction % (0-40)
+              <input id="calcDed" type="number" min="0" max="40" value="0" oninput="updateSplit()" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
+            </label>
+            <label style="font-size:12px;color:var(--muted);">Host Share % (10-90)
+              <input id="calcHostPct" type="number" min="10" max="90" value="50" oninput="updateSplit()" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
+            </label>
+          </div>
+          <div class="split-bar" style="margin-top:16px;">
+            <div id="barHost" style="width:50%;background:var(--gold);"></div>
+            <div id="barPlat" style="width:50%;background:linear-gradient(90deg,var(--violet),var(--pink));"></div>
+          </div>
+          <p id="calcOut" style="font-size:13px;color:var(--text);margin-top:10px;font-weight:600;"></p>
+        </div>
+      </section>
+
+      <section id="reports" style="display:none">
+        <div class="card">
+          <h3>Safety Moderation Queue (<code>/reports/{reportId}</code>)</h3>
+          <p style="color:var(--muted);font-size:13px;">Review harassment, scam, fake-profile, and underage alerts immediately. Zero-tolerance enforcement protects the community.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    function showTab(id, el) {
+      document.querySelectorAll('main section').forEach(s => s.style.display = 'none');
+      document.getElementById(id).style.display = 'block';
+      document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+    function updateSplit() {
+      const gross = Math.max(0, Math.floor(Number(document.getElementById('calcGross').value) || 0));
+      const dedPct = Math.min(40, Math.max(0, Number(document.getElementById('calcDed').value) || 0));
+      const hostPct = Math.min(90, Math.max(10, Number(document.getElementById('calcHostPct').value) || 50));
+      const ded = Math.floor((gross * dedPct) / 100);
+      const net = Math.max(0, gross - ded);
+      const hostShare = Math.floor((net * hostPct) / 100);
+      const platShare = Math.max(0, net - hostShare);
+      document.getElementById('barHost').style.width = hostPct + '%';
+      document.getElementById('barPlat').style.width = (100 - hostPct) + '%';
+      document.getElementById('calcOut').textContent =
+        `Gross: ${gross} · Deductions: ${ded} · Eligible Net: ${net} → Host: ${hostShare} coins / Platform: ${platShare} coins`;
+    }
+    updateSplit();
+  </script>
+</body>
+</html>

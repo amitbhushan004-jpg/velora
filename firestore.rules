@@ -1,0 +1,591 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token &&
+         request.auth.token.email == 'amitbhushan004@gmail.com' &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isBoundedStringList(data, field, maxItems) {
+      return data[field] is list &&
+             data[field].size() <= maxItems &&
+             (data[field].size() == 0 || data[field][0] is string);
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.role in ['MEMBER', 'HOST'] &&
+             data.ageVerified is bool &&
+             data.coinBalance is int && data.coinBalance >= 0 && data.coinBalance <= 10000000 &&
+             data.kycStatus in ['NONE', 'PENDING', 'VERIFIED', 'REJECTED'] &&
+             isOptionalString(data, 'email', 120) &&
+             isOptionalString(data, 'phone', 20) &&
+             (!( 'gender' in data ) || data.gender in ['MALE', 'FEMALE', 'OTHER']) &&
+             (!( 'dobIso' in data ) || (data.dobIso is string && data.dobIso.size() <= 16 && (data.dobIso.size() == 0 || data.dobIso.matches('^\\d{4}-\\d{2}-\\d{2}$')))) &&
+             isOptionalString(data, 'bio', 400) &&
+             isOptionalString(data, 'avatarKey', 120) &&
+             (!( 'earningsBalance' in data ) || (data.earningsBalance is int && data.earningsBalance >= 0)) &&
+             (!( 'pendingEarnings' in data ) || (data.pendingEarnings is int && data.pendingEarnings >= 0)) &&
+             (!( 'lifetimeEarnings' in data ) || (data.lifetimeEarnings is int && data.lifetimeEarnings >= 0)) &&
+             (!( 'audioMinutes' in data ) || (data.audioMinutes is int && data.audioMinutes >= 0)) &&
+             (!( 'videoMinutes' in data ) || (data.videoMinutes is int && data.videoMinutes >= 0)) &&
+             (!( 'giftsReceivedCount' in data ) || (data.giftsReceivedCount is int && data.giftsReceivedCount >= 0)) &&
+             (!( 'hostOnline' in data ) || data.hostOnline is bool) &&
+             isOptionalString(data, 'kycDocName', 120) &&
+             isOptionalString(data, 'upiId', 100) &&
+             (!( 'accountBlocked' in data ) || data.accountBlocked is bool) &&
+             (!( 'audioRatePerMin' in data ) || (data.audioRatePerMin is int && data.audioRatePerMin >= 1 && data.audioRatePerMin <= 5000)) &&
+             (!( 'videoRatePerMin' in data ) || (data.videoRatePerMin is int && data.videoRatePerMin >= 1 && data.videoRatePerMin <= 10000));
+    }
+
+    function isValidHostProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.verifiedHost is bool &&
+             data.kycStatus in ['PENDING', 'VERIFIED', 'REJECTED'] &&
+             data.hostOnline is bool &&
+             data.audioRatePerMin is int && data.audioRatePerMin >= 1 && data.audioRatePerMin <= 5000 &&
+             data.videoRatePerMin is int && data.videoRatePerMin >= 1 && data.videoRatePerMin <= 10000 &&
+             isOptionalString(data, 'tagline', 120) &&
+             isOptionalString(data, 'bio', 400) &&
+             isOptionalString(data, 'city', 60) &&
+             isOptionalString(data, 'avatarKey', 120) &&
+             isOptionalString(data, 'introVideoLabel', 120) &&
+             (!( 'languages' in data ) || isBoundedStringList(data, 'languages', 10)) &&
+             (!( 'interests' in data ) || isBoundedStringList(data, 'interests', 12)) &&
+             (!( 'rating' in data ) || (data.rating is number && data.rating >= 0 && data.rating <= 5)) &&
+             (!( 'reviewCount' in data ) || (data.reviewCount is int && data.reviewCount >= 0)) &&
+             (!( 'responseMins' in data ) || (data.responseMins is int && data.responseMins >= 0 && data.responseMins <= 120));
+    }
+
+    function isValidChatThread(data) {
+      return data.memberUids is list && data.memberUids.size() == 2 &&
+             data.memberUids[0] is string && data.memberUids[1] is string &&
+             data.peerOneId is string && data.peerOneId.size() <= 128 &&
+             data.peerOneName is string && data.peerOneName.size() >= 1 && data.peerOneName.size() <= 60 &&
+             data.peerTwoId is string && data.peerTwoId.size() <= 128 &&
+             data.peerTwoName is string && data.peerTwoName.size() >= 1 && data.peerTwoName.size() <= 60 &&
+             data.lastMessage is string && data.lastMessage.size() <= 300 &&
+             isOptionalString(data, 'peerTwoAvatarKey', 120) &&
+             isOptionalString(data, 'lastSenderId', 128) &&
+             isOptionalString(data, 'typingUid', 128);
+    }
+
+    function isValidChatMessage(data) {
+      return data.memberUids is list && data.memberUids.size() == 2 &&
+             data.memberUids[0] is string && data.memberUids[1] is string &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.type in ['TEXT', 'EMOJI', 'STICKER', 'GIFT', 'IMAGE', 'SYSTEM'] &&
+             data.text is string && data.text.size() <= 1000 &&
+             data.readByPeer is bool &&
+             isOptionalString(data, 'giftName', 60) &&
+             (!( 'giftCoins' in data ) || (data.giftCoins is int && data.giftCoins >= 0 && data.giftCoins <= 100000)) &&
+             isOptionalString(data, 'mediaLabel', 120);
+    }
+
+    function isValidCallSession(data) {
+      return data.memberUids is list && data.memberUids.size() == 2 &&
+             data.memberUids[0] is string && data.memberUids[1] is string &&
+             data.callerId is string && data.callerId.size() >= 1 && data.callerId.size() <= 128 &&
+             data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.callerName is string && data.callerName.size() >= 1 && data.callerName.size() <= 60 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60 &&
+             data.callType in ['AUDIO', 'VIDEO'] &&
+             data.status in ['RINGING', 'ACCEPTED', 'ACTIVE', 'REJECTED', 'ENDED', 'MISSED'] &&
+             data.ratePerMin is int && data.ratePerMin >= 0 && data.ratePerMin <= 10000 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             data.grossCoins is int && data.grossCoins >= 0 &&
+             data.hostShareCoins is int && data.hostShareCoins >= 0 &&
+             data.platformShareCoins is int && data.platformShareCoins >= 0 &&
+             (!( 'deductionCoins' in data ) || (data.deductionCoins is int && data.deductionCoins >= 0)) &&
+             (!( 'eligibleNetCoins' in data ) || (data.eligibleNetCoins is int && data.eligibleNetCoins >= 0)) &&
+             isOptionalString(data, 'hostAvatarKey', 120) &&
+             isOptionalString(data, 'endedReason', 120);
+    }
+
+    function isValidTransaction(data) {
+      return data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 2 &&
+             data.memberUids[0] is string &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.txType in ['RECHARGE', 'AUDIO_CALL', 'VIDEO_CALL', 'GIFT', 'MESSAGE', 'REFUND', 'WITHDRAWAL'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.grossCoins is int && data.grossCoins >= 0 && data.grossCoins <= 10000000 &&
+             data.deductionCoins is int && data.deductionCoins >= 0 &&
+             data.eligibleNetCoins is int && data.eligibleNetCoins >= 0 &&
+             data.hostShareCoins is int && data.hostShareCoins >= 0 &&
+             data.platformShareCoins is int && data.platformShareCoins >= 0 &&
+             data.status in ['COMPLETED', 'PENDING', 'PENDING_VERIFICATION', 'FAILED', 'REFUNDED'] &&
+             isOptionalString(data, 'counterpartyId', 128) &&
+             isOptionalString(data, 'counterpartyName', 60) &&
+             (!( 'amountInr' in data ) || (data.amountInr is number && data.amountInr >= 0)) &&
+             isOptionalString(data, 'paymentMethod', 40) &&
+             isOptionalString(data, 'paymentRef', 100);
+    }
+
+    function isValidWithdrawal(data) {
+      return data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60 &&
+             data.amountCoins is int && data.amountCoins >= 500 && data.amountCoins <= 5000000 &&
+             data.amountInr is number && data.amountInr > 0 && data.amountInr <= data.amountCoins * 10 &&
+             data.payoutMethod in ['UPI', 'BANK'] &&
+             data.status in ['PENDING', 'APPROVED', 'PROCESSING', 'COMPLETED', 'REJECTED'] &&
+             isOptionalString(data, 'upiId', 100) &&
+             isOptionalString(data, 'bankAccountMasked', 40) &&
+             isOptionalString(data, 'ifscCode', 20) &&
+             isOptionalString(data, 'referenceNumber', 80) &&
+             isOptionalString(data, 'adminNote', 240);
+    }
+
+    function isValidReport(data) {
+      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+             data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 60 &&
+             data.category in ['HARASSMENT', 'SCAM', 'FAKE_PROFILE', 'UNDERAGE', 'SPAM', 'RATING'] &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500 &&
+             data.status in ['OPEN', 'REVIEWED', 'RESOLVED', 'DISMISSED'] &&
+             (!( 'rating' in data ) || (data.rating is int && data.rating >= 0 && data.rating <= 5));
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.audioRatePerMin is int && data.audioRatePerMin >= 1 && data.audioRatePerMin <= 5000 &&
+             data.videoRatePerMin is int && data.videoRatePerMin >= 1 && data.videoRatePerMin <= 10000 &&
+             data.hostSharePct is int && data.hostSharePct >= 10 && data.hostSharePct <= 90 &&
+             data.deductionPct is int && data.deductionPct >= 0 && data.deductionPct <= 40 &&
+             data.minWithdrawalCoins is int && data.minWithdrawalCoins >= 100 && data.minWithdrawalCoins <= 100000 &&
+             data.coinToInrRate is number && data.coinToInrRate > 0 &&
+             (!( 'messageCoinCost' in data ) || (data.messageCoinCost is int && data.messageCoinCost >= 0)) &&
+             (!( 'freeMessagesAllowed' in data ) || (data.freeMessagesAllowed is int && data.freeMessagesAllowed >= 0)) &&
+             isOptionalString(data, 'promoBannerText', 160);
+    }
+
+    function isValidCoinPackage(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.coins is int && data.coins >= 10 && data.coins <= 1000000 &&
+             data.bonusCoins is int && data.bonusCoins >= 0 && data.bonusCoins <= 500000 &&
+             data.priceInr is number && data.priceInr > 0 &&
+             data.discountPct is int && data.discountPct >= 0 && data.discountPct <= 90 &&
+             data.popular is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 &&
+             data.active is bool;
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 300 &&
+             data.category in ['CALL', 'MESSAGE', 'WALLET', 'GIFT', 'EARNINGS', 'WITHDRAWAL', 'PROMO', 'SAFETY'] &&
+             data.read is bool;
+    }
+
+    // --- 1. ADMINS ---
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId) || isAdmin();
+      allow list, create, update, delete: if false;
+    }
+
+    // --- 2. PRIVATE USER ACCOUNTS (PII strictly isolated) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'role', 'ageVerified', 'coinBalance', 'kycStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'phone', 'role', 'gender', 'dobIso',
+                         'ageVerified', 'bio', 'avatarKey', 'coinBalance', 'earningsBalance',
+                         'pendingEarnings', 'lifetimeEarnings', 'audioMinutes', 'videoMinutes',
+                         'giftsReceivedCount', 'hostOnline', 'kycStatus', 'kycDocName', 'upiId',
+                         'accountBlocked', 'audioRatePerMin', 'videoRatePerMin', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().kycStatus in ['NONE', 'PENDING'] &&
+                       incoming().coinBalance <= 200 &&
+                       (!('earningsBalance' in incoming()) || incoming().earningsBalance == 0) &&
+                       (!('pendingEarnings' in incoming()) || incoming().pendingEarnings == 0) &&
+                       (!('lifetimeEarnings' in incoming()) || incoming().lifetimeEarnings == 0) &&
+                       (!('accountBlocked' in incoming()) || incoming().accountBlocked == false) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserAccount(incoming());
+
+      allow update: if isValidId(userId) && isSignedIn() && isValidUserAccount(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          (!('accountBlocked' in incoming()) || !('accountBlocked' in existing()) || incoming().accountBlocked == existing().accountBlocked) &&
+          (
+            // Profile & Onboarding / KYC submission update
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'displayName', 'phone', 'gender', 'dobIso', 'ageVerified', 'bio',
+                'avatarKey', 'hostOnline', 'kycStatus', 'kycDocName', 'upiId',
+                'audioRatePerMin', 'videoRatePerMin', 'updatedAt'
+              ]) &&
+              !(existing().ageVerified == true && incoming().ageVerified == false) &&
+              (
+                incoming().kycStatus == existing().kycStatus ||
+                incoming().kycStatus == 'PENDING' ||
+                (
+                  existing().role == 'HOST' &&
+                  existing().ageVerified == true &&
+                  existing().get('accountBlocked', false) == false &&
+                  incoming().kycStatus == 'VERIFIED' &&
+                  'kycDocName' in incoming() &&
+                  incoming().kycDocName.matches('^AI_VERIFIED_C[0-9]{1,3}_V[0-9]{1,3}_M[0-9]{1,3}_[0-9]+$')
+                )
+              )
+            ) ||
+            // Sandbox wallet & accounting update (owner-scoped with strict bounds; production uses backend webhooks)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'coinBalance', 'earningsBalance', 'pendingEarnings',
+                'audioMinutes', 'videoMinutes', 'giftsReceivedCount', 'updatedAt'
+              ]) &&
+              incoming().coinBalance <= existing().coinBalance + 10000 &&
+              (!('earningsBalance' in incoming()) || !('earningsBalance' in existing()) || incoming().earningsBalance <= existing().earningsBalance) &&
+              (!('pendingEarnings' in incoming()) || incoming().pendingEarnings <= existing().get('pendingEarnings', 0) ||
+                (('earningsBalance' in existing()) && ('earningsBalance' in incoming()) &&
+                 (incoming().pendingEarnings - existing().get('pendingEarnings', 0)) == (existing().earningsBalance - incoming().earningsBalance))) &&
+              (!('lifetimeEarnings' in incoming()) || !('lifetimeEarnings' in existing()) || incoming().lifetimeEarnings == existing().lifetimeEarnings)
+            )
+          )
+        )
+      );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- 3. PUBLIC HOST PROFILES (Zero PII) ---
+    match /hosts/{hostId} {
+      allow get: if isValidId(hostId) && isSignedIn() && (existing().verifiedHost == true || isOwner(hostId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.verifiedHost == true || resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(hostId) && isSignedIn() &&
+                       (isOwner(hostId) || isAdmin()) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'verifiedHost', 'kycStatus', 'hostOnline', 'audioRatePerMin', 'videoRatePerMin', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'tagline', 'bio', 'city', 'avatarKey',
+                         'languages', 'interests', 'introVideoLabel', 'hostOnline',
+                         'verifiedHost', 'kycStatus', 'rating', 'reviewCount',
+                         'audioRatePerMin', 'videoRatePerMin', 'responseMins', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (
+                         isAdmin() ||
+                         (incoming().userId == request.auth.uid && incoming().verifiedHost == false && incoming().kycStatus == 'PENDING') ||
+                         (
+                           incoming().userId == request.auth.uid &&
+                           incoming().verifiedHost == true &&
+                           incoming().kycStatus == 'VERIFIED' &&
+                           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'HOST' &&
+                           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ageVerified == true &&
+                           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.kycStatus == 'VERIFIED'
+                         )
+                       ) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidHostProfile(incoming());
+
+      allow update: if isValidId(hostId) && isSignedIn() && isValidHostProfile(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(hostId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            (incoming().verifiedHost == existing().verifiedHost && incoming().kycStatus == existing().kycStatus) ||
+            (
+              incoming().verifiedHost == true &&
+              incoming().kycStatus == 'VERIFIED' &&
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'HOST' &&
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ageVerified == true &&
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.kycStatus == 'VERIFIED'
+            )
+          ) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'tagline', 'bio', 'city', 'avatarKey', 'languages',
+            'interests', 'introVideoLabel', 'hostOnline', 'verifiedHost', 'kycStatus',
+            'audioRatePerMin', 'videoRatePerMin', 'responseMins', 'updatedAt'
+          ])
+        )
+      );
+
+      allow delete: if isValidId(hostId) && (isOwner(hostId) || isAdmin());
+    }
+
+    // --- 4. 1-TO-1 CHAT THREADS ---
+    match /chats/{chatId} {
+      allow get: if isValidId(chatId) && isSignedIn() && (request.auth.uid in existing().memberUids || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.memberUids || isAdmin());
+
+      allow create: if isValidId(chatId) && isSignedIn() &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().peerOneId == request.auth.uid &&
+                       incoming().peerOneId != incoming().peerTwoId &&
+                       incoming().memberUids[0] != incoming().memberUids[1] &&
+                       incoming().keys().hasAll(['memberUids', 'peerOneId', 'peerOneName', 'peerTwoId', 'peerTwoName', 'lastMessage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'memberUids', 'peerOneId', 'peerOneName', 'peerTwoId', 'peerTwoName',
+                         'peerTwoAvatarKey', 'lastMessage', 'lastSenderId', 'typingUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidChatThread(incoming());
+
+      allow update: if isValidId(chatId) && isSignedIn() && isValidChatThread(incoming()) && (
+        isAdmin() ||
+        (
+          request.auth.uid in existing().memberUids &&
+          incoming().memberUids == existing().memberUids &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lastMessage', 'lastSenderId', 'typingUid', 'updatedAt'
+          ])
+        )
+      );
+
+      allow delete: if isValidId(chatId) && isAdmin();
+
+      // Denormalized memberUids inside messages -> zero parent get() calls
+      match /messages/{messageId} {
+        allow get: if isValidId(chatId) && isValidId(messageId) && isSignedIn() &&
+                      (request.auth.uid in existing().memberUids || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid in resource.data.memberUids || isAdmin());
+
+        allow create: if isValidId(chatId) && isValidId(messageId) && isSignedIn() &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll(['memberUids', 'senderId', 'type', 'text', 'readByPeer', 'createdAt']) &&
+                         incoming().keys().hasOnly([
+                           'memberUids', 'senderId', 'type', 'text', 'giftName', 'giftCoins',
+                           'mediaLabel', 'readByPeer', 'createdAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidChatMessage(incoming());
+
+        allow update: if isValidId(chatId) && isValidId(messageId) && isSignedIn() &&
+                         isValidChatMessage(incoming()) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().senderId == existing().senderId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['readByPeer']);
+
+        allow delete: if isValidId(chatId) && isValidId(messageId) && isAdmin();
+      }
+    }
+
+    // --- 5. REAL-TIME AUDIO / VIDEO CALL SESSIONS ---
+    match /calls/{callId} {
+      allow get: if isValidId(callId) && isSignedIn() && (request.auth.uid in existing().memberUids || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.memberUids || isAdmin());
+
+      allow create: if isValidId(callId) && isSignedIn() &&
+                       incoming().callerId == request.auth.uid &&
+                       incoming().callerId != incoming().hostId &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().status == 'RINGING' &&
+                       incoming().durationSeconds == 0 &&
+                       incoming().grossCoins == 0 &&
+                       incoming().hostShareCoins == 0 &&
+                       incoming().platformShareCoins == 0 &&
+                       (!('deductionCoins' in incoming()) || incoming().deductionCoins == 0) &&
+                       (!('eligibleNetCoins' in incoming()) || incoming().eligibleNetCoins == 0) &&
+                       incoming().keys().hasAll([
+                         'memberUids', 'callerId', 'hostId', 'callerName', 'hostName', 'callType',
+                         'status', 'ratePerMin', 'durationSeconds', 'grossCoins',
+                         'hostShareCoins', 'platformShareCoins', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'memberUids', 'callerId', 'hostId', 'callerName', 'hostName', 'hostAvatarKey',
+                         'callType', 'status', 'ratePerMin', 'durationSeconds', 'grossCoins',
+                         'deductionCoins', 'eligibleNetCoins', 'hostShareCoins', 'platformShareCoins',
+                         'endedReason', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidCallSession(incoming());
+
+      allow update: if isValidId(callId) && isSignedIn() && isValidCallSession(incoming()) && (
+        isAdmin() ||
+        (
+          request.auth.uid in existing().memberUids &&
+          !(existing().status in ['REJECTED', 'ENDED', 'MISSED']) &&
+          incoming().callerId == existing().callerId &&
+          incoming().hostId == existing().hostId &&
+          incoming().memberUids == existing().memberUids &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'durationSeconds', 'grossCoins', 'deductionCoins', 'eligibleNetCoins',
+            'hostShareCoins', 'platformShareCoins', 'endedReason', 'updatedAt'
+          ]) &&
+          (!('deductionCoins' in incoming()) || !('eligibleNetCoins' in incoming()) ||
+            (incoming().eligibleNetCoins == incoming().grossCoins - incoming().deductionCoins &&
+             incoming().hostShareCoins + incoming().platformShareCoins <= incoming().eligibleNetCoins))
+        )
+      );
+
+      allow delete: if isValidId(callId) && isAdmin();
+    }
+
+    // --- 6. IMMUTABLE TRANSACTION & 50:50 LEDGER ---
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && isSignedIn() && (request.auth.uid in existing().memberUids || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.memberUids || isAdmin());
+
+      allow create: if isValidId(txId) && isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().eligibleNetCoins == incoming().grossCoins - incoming().deductionCoins &&
+                       incoming().hostShareCoins + incoming().platformShareCoins <= incoming().eligibleNetCoins &&
+                       (!('counterpartyId' in incoming()) || incoming().counterpartyId != incoming().userId) &&
+                       incoming().keys().hasAll([
+                         'memberUids', 'userId', 'txType', 'title', 'grossCoins', 'deductionCoins',
+                         'eligibleNetCoins', 'hostShareCoins', 'platformShareCoins', 'status', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'memberUids', 'userId', 'counterpartyId', 'counterpartyName', 'txType',
+                         'title', 'grossCoins', 'deductionCoins', 'eligibleNetCoins', 'hostShareCoins',
+                         'platformShareCoins', 'amountInr', 'paymentMethod', 'paymentRef', 'status', 'createdAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTransaction(incoming());
+
+      allow update: if isValidId(txId) && isAdmin() && isValidTransaction(incoming());
+      allow delete: if false;
+    }
+
+    // --- 7. HOST WITHDRAWAL REQUESTS ---
+    match /withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && isSignedIn() && (existing().hostId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.hostId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(withdrawalId) && isSignedIn() &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['hostId', 'hostName', 'amountCoins', 'amountInr', 'payoutMethod', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'hostId', 'hostName', 'amountCoins', 'amountInr', 'payoutMethod',
+                         'upiId', 'bankAccountMasked', 'ifscCode', 'status', 'referenceNumber',
+                         'adminNote', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidWithdrawal(incoming());
+
+      allow update: if isValidId(withdrawalId) && isAdmin() && isValidWithdrawal(incoming()) &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow delete: if isValidId(withdrawalId) && isAdmin();
+    }
+
+    // --- 8. SAFETY REPORTS & RATINGS ---
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.reporterId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(reportId) && isSignedIn() &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll(['reporterId', 'targetId', 'targetName', 'category', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'targetId', 'targetName', 'category', 'reason', 'rating', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidReport(incoming());
+
+      allow update: if isValidId(reportId) && isAdmin() && isValidReport(incoming()) &&
+                       isValidTimestamp(incoming().updatedAt);
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // --- 9. PLATFORM CONFIGURATION ---
+    match /platform_config/{configId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isValidId(configId) && isAdmin() &&
+                               isValidTimestamp(incoming().updatedAt) &&
+                               isValidPlatformConfig(incoming());
+      allow delete: if false;
+    }
+
+    // --- 10. COIN RECHARGE PACKAGES ---
+    match /coin_packages/{packageId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isValidId(packageId) && isAdmin() && isValidCoinPackage(incoming());
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    // --- 11. USER NOTIFICATIONS ---
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(notificationId) && isSignedIn() &&
+                       (incoming().userId == request.auth.uid || isAdmin()) &&
+                       incoming().keys().hasAll(['userId', 'title', 'body', 'category', 'read', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'body', 'category', 'read', 'createdAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidNotification(incoming());
+
+      allow update: if isValidId(notificationId) && isSignedIn() && isValidNotification(incoming()) && (
+        isAdmin() ||
+        (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        )
+      );
+
+      allow delete: if isValidId(notificationId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}

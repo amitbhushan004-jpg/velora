@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delete Account &amp; Data — Velora</title>
+  <style>
+    :root {
+      --bg: #0a0612;
+      --surface: #140e24;
+      --surface-high: #1f1538;
+      --border: #322457;
+      --pink: #ff4d8d;
+      --violet: #a78bfa;
+      --danger: #f43f5e;
+      --text: #f9f6ff;
+      --muted: #c4b5df;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 16px 64px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 28px;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.9rem;
+      background: linear-gradient(90deg, var(--pink), var(--violet));
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    h2 {
+      margin-top: 26px;
+      font-size: 1.15rem;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    p, li { color: var(--muted); font-size: 0.96rem; }
+    strong { color: var(--text); }
+    a { color: var(--pink); }
+    .card {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--surface-high);
+      border: 1px solid var(--border);
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    input, textarea, select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    button {
+      margin-top: 16px;
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--danger), var(--pink));
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    .note {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    .back-link {
+      display: inline-block;
+      margin-top: 24px;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Request Account &amp; Data Deletion</h1>
+    <p>
+      This page allows <strong>Velora</strong> users (package <code>com.aistudio.veloralive.qzkmrt</code>)
+      to permanently request deletion of their account and associated personal data — even if you no
+      longer have the app installed.
+    </p>
+
+    <h2>Option 1: Delete Instantly Inside the App</h2>
+    <div class="card">
+      <ol style="margin:0;padding-left:20px;color:var(--muted);">
+        <li>Open the <strong>Velora</strong> app and sign in with your Google account.</li>
+        <li>Go to the <strong>Profile</strong> tab.</li>
+        <li>Tap <strong>Delete Account &amp; Data</strong> and confirm <strong>Delete Permanently</strong>.</li>
+      </ol>
+    </div>
+
+    <h2>Option 2: Submit a Web Deletion Request</h2>
+    <div class="card">
+      <p style="margin-top:0;">
+        Complete the form below to open a pre-filled deletion request email to our support team
+        (<a href="mailto:amitbhushan004@gmail.com">amitbhushan004@gmail.com</a>). We verify ownership
+        and complete requests within <strong>7 business days</strong>.
+      </p>
+      <form onsubmit="submitDeletionRequest(event)">
+        <label for="email">Registered Google Email Address *</label>
+        <input id="email" type="email" required placeholder="you@gmail.com" />
+
+        <label for="role">Account Type</label>
+        <select id="role">
+          <option value="Member">Member</option>
+          <option value="Host">Host</option>
+        </select>
+
+        <label for="scope">Deletion Scope</label>
+        <select id="scope">
+          <option value="Delete entire account and all associated profile data">Delete entire account and associated data</option>
+          <option value="Delete profile photo, bio, and contact details only">Delete profile bio/contact details only</option>
+        </select>
+
+        <label for="reason">Additional Notes (Optional)</label>
+        <textarea id="reason" rows="3" placeholder="Any details to help us locate your account..."></textarea>
+
+        <button type="submit">Send Account Deletion Request</button>
+        <p class="note">
+          Please send the generated email from the same Google email address linked to your Velora
+          account so we can verify your identity.
+        </p>
+      </form>
+    </div>
+
+    <h2>What Data Is Deleted vs. Retained</h2>
+    <ul>
+      <li><strong>Permanently Deleted:</strong> Your user profile record (display name, email, phone number, date of birth, bio, avatar selection, UPI/payout settings), public host directory listing (if applicable), and active authentication access.</li>
+      <li><strong>Retained for Legal &amp; Compliance Reasons:</strong> Anonymized financial transaction ledger entries, completed withdrawal records, and safety moderation/fraud logs may be retained for up to <strong>7 years</strong> strictly as required by tax, accounting, anti-fraud, and applicable Indian law.</li>
+    </ul>
+
+    <p>
+      Questions? Contact us anytime at
+      <a href="mailto:amitbhushan004@gmail.com">amitbhushan004@gmail.com</a>.
+    </p>
+    <a class="back-link" href="./index.html">&larr; View Full Velora Privacy Policy</a>
+  </main>
+
+  <script>
+    function submitDeletionRequest(event) {
+      event.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const role = document.getElementById('role').value;
+      const scope = document.getElementById('scope').value;
+      const reason = document.getElementById('reason').value.trim();
+      const subject = encodeURIComponent('Velora Account Deletion Request');
+      const bodyLines = [
+        'Hello Velora Support,',
+        '',
+        'Please process the following data/account deletion request:',
+        'Registered Google Email: ' + email,
+        'Account Type: ' + role,
+        'Requested Action: ' + scope,
+        reason ? 'Notes: ' + reason : '',
+        '',
+        'Thank you.'
+      ].filter(Boolean);
+      const body = encodeURIComponent(bodyLines.join('\n'));
+      window.location.href = 'mailto:amitbhushan004@gmail.com?subject=' + subject + '&body=' + body;
+    }
+  </script>
+</body>
+</html>
